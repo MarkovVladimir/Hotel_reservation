@@ -1,0 +1,25 @@
+[project]
+name = "nomernoy-fond-kursovoi"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+requires-python = ">=3.13"
+dependencies = [
+    "alembic>=1.20.1",
+    "argon2-cffi>=25.1.0",
+    "fastapi[standard]>=0.168.1",
+    "greenlet>=3.5.6",
+    "phonenumbers>=9.0.45",
+    "psycopg[binary]>=3.3.10",
+    "pyjwt>=2.15.1",
+    "python-dotenv>=1.2.4",
+    "ruff>=0.17.7",
+    "sqlalchemy>=2.1.10",
+]
+
+[project.scripts]
+nomernoy-fond-kursovoi = "nomernoy_fond_kursovoi:main"
+
+[build-system]
+requires = ["uv_build>=0.13.15,<0.14.0"]
+build-backend = "uv_build"
