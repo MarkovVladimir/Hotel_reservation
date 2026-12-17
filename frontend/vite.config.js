@@ -11,6 +11,7 @@ export default defineConfig({
     rollupOptions: {
       input: {
         index: import.meta.dirname + '/index.html',
+        account: import.meta.dirname + '/account.html',
         login: import.meta.dirname + '/login.html',
         register: import.meta.dirname + '/register.html',
         'admin-login': import.meta.dirname + '/admin-login.html',

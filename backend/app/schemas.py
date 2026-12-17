@@ -35,7 +35,7 @@ class UserEmailUpdate(BaseModel):
 
 class UserPhoneUpdate(BaseModel):
     current_password: str
-    new_phone: PhoneNumberE164 = Field(examples=["+79991234567"])
+    new_phone: PhoneNumberE164 | None = Field(examples=["+79991234567"])
 
 class AdminRegister(BaseModel):
     email: EmailStr

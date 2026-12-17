@@ -212,6 +212,29 @@ h1 { font-size: 26px; margin-bottom: 20px; }
 
 .form-card h1 { font-size: 22px; margin-bottom: 20px; text-align: center; }
 
+.form-card h2 { text-align: center; margin: 0 0 20px; }
+
+.cards-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 24px;
+  align-items: stretch;
+}
+
+.cards-row .form-card {
+  flex: 1 1 340px;
+  max-width: none;
+  margin: 0;
+}
+
+.danger-card {
+  margin: 32px auto 0;
+  border-color: #eec6c0;
+  background: #fdf6f5;
+}
+
+.danger-card h2 { color: #c0392b; }
+
 label {
   display: block;
   font-size: 14px;
@@ -231,6 +254,44 @@ input {
 input:focus { outline: 2px solid #1a5fb4; border-color: #1a5fb4; }
 
 .form-card .btn { width: 100%; }
+
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, .45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 100;
+}
+
+.modal-overlay[hidden] { display: none; }
+
+.modal {
+  position: relative;
+  background: #fff;
+  border-radius: 6px;
+  padding: 24px 28px;
+  width: min(400px, calc(100% - 32px));
+  box-shadow: 0 10px 40px rgba(0, 0, 0, .25);
+}
+
+.modal h3 { margin: 0 0 16px; font-size: 18px; }
+
+.modal input { margin-bottom: 12px; }
+
+.modal .btn { width: 100%; }
+
+.modal-close {
+  position: absolute;
+  top: 10px;
+  right: 12px;
+  border: none;
+  background: none;
+  font-size: 22px;
+  color: #888;
+  cursor: pointer;
+}
 
 .form-note {
   margin-top: 16px;

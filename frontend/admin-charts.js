@@ -106,8 +106,6 @@ function barsSVG(values, labels, { color = "#1a5fb4", unit = "₽", yMax = null,
     if (i % 5 === 0) out += `<text x="${(x + bw / 2).toFixed(1)}" y="${bottom + 16}" text-anchor="middle" font-size="11" fill="#888">${labels[i]}</text>`;
   });
 
-  out += `<line x1="${left}" y1="${top}" x2="${left}" y="${bottom}" stroke="#bbb"/>`;
-  out += `<line x1="${left}" y1="${bottom}" x2="${right}" y="${bottom}" stroke="#bbb"/>`;
 
   out += `<text x="${((left + right) / 2).toFixed(1)}" y="${h - 6}" text-anchor="middle" font-size="12" fill="#666">${xTitle}</text>`;
   if (yTitle) out += `<text x="14" y="${((top + bottom) / 2).toFixed(1)}" text-anchor="middle" font-size="12" fill="#666" transform="rotate(-90 14 ${((top + bottom) / 2).toFixed(1)})">${yTitle}</text>`;

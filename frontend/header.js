@@ -15,7 +15,8 @@ if (mount) {
       a.classList.toggle('active', pages.includes(current));
       a.style.display =
         (pages.includes('login.html') && logged) ||
-        (pages.includes('admin-login.html') && logged && !admin)
+        (pages.includes('admin-login.html') && logged && !admin) ||
+        (pages.includes('account.html') && (!logged || admin))
           ? 'none'
           : '';
     });

@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Личный кабинет — Номерной Фонд</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="site-header"></div>
+  <script type="module" src="./header.js"></script>
+
+  <main class="wide">
+    <h1>Личный кабинет</h1>
+
+    <h2>Личные данные</h2>
+    <div class="table-wrap">
+      <table>
+        <tbody>
+          <tr>
+            <td>Email</td>
+            <td id="profile-email">—</td>
+            <td><button class="btn btn-sm btn-outline" onclick="openModal('email')">Изменить</button></td>
+          </tr>
+          <tr>
+            <td>Телефон</td>
+            <td id="profile-phone">—</td>
+            <td><button class="btn btn-sm btn-outline" onclick="openModal('phone')">Изменить</button></td>
+          </tr>
+          <tr>
+            <td>Пароль</td>
+            <td>*****</td>
+            <td><button class="btn btn-sm btn-outline" onclick="openModal('password')">Изменить</button></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="form-ok" id="profile-msg"></div>
+
+    <h2>Мои брони</h2>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Отель</th><th>Номер</th><th>Заезд</th><th>Выезд</th>
+            <th class="num">Ночей</th><th class="num">Сумма</th><th>Статус</th><th>Действия</th>
+          </tr>
+        </thead>
+        <tbody id="rents-body"></tbody>
+      </table>
+    </div>
+
+    <h2>Удаление аккаунта</h2>
+    <form class="form-card" id="delete-form">
+      <label for="del-password">Текущий пароль</label>
+      <input id="del-password" name="current_password" type="password" required>
+      <button class="btn btn-danger" type="submit">Удалить аккаунт</button>
+      <div class="form-ok" id="del-msg"></div>
+    </form>
+  </main>
+
+  <div class="modal-overlay" id="modal" hidden>
+    <div class="modal">
+      <button class="modal-close" type="button" onclick="closeModal()">×</button>
+      <h3 id="modal-title"></h3>
+      <form id="modal-form"></form>
+    </div>
+  </div>
+
+  <footer>Номерной Фонд — курсовой проект</footer>
+
+  <script type="module">
+    import { apiFetch, clearToken, isAdmin, isTokenValid } from './auth.js';
+
+    if (!isTokenValid()) {
+      clearToken();
+      location.href = 'login.html';
+    } else if (isAdmin()) {
+      location.href = 'admin.html';
+    }
+
+    const fmt = n => n.toLocaleString('ru-RU');
+    const fmtDate = s => new Date(s).toLocaleDateString('ru-RU');
+    const DAY = 86400000;
+    const statusNames = { pending: 'Ожидает', confirmed: 'Подтверждена', cancelled: 'Отменена', completed: 'Завершена' };
+
+    const setMsg = (id, text, ok) => {
+      const el = document.getElementById(id);
+      el.textContent = text;
+      el.className = ok ? 'form-ok' : 'form-error';
+    };
+
+    async function sendJson(method, url, body) {
+      const resp = await apiFetch(url, {
+        method,
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      });
+      const data = await resp.json().catch(() => ({}));
+      if (!resp.ok) throw new Error(typeof data.detail === 'string' ? data.detail : 'Ошибка запроса');
+      return data;
+    }
+
+    const CHANGE_TYPES = {
+      password: {
+        title: 'Смена пароля',
+        url: '/api/users/me/password',
+        success: 'Пароль изменён',
+        fields: [
+          ['current_password', 'Текущий пароль', 'password', 'required'],
+          ['new_password', 'Новый пароль (минимум 8 символов)', 'password', 'required minlength="8"'],
+        ],
+      },
+      email: {
+        title: 'Смена email',
+        url: '/api/users/me/email',
+        success: 'Email изменён',
+        fields: [
+          ['current_password', 'Текущий пароль', 'password', 'required'],
+          ['new_email', 'Новый email', 'email', 'required'],
+        ],
+      },
+      phone: {
+        title: 'Смена телефона',
+        url: '/api/users/me/phone',
+        success: 'Телефон изменён',
+        fields: [
+          ['current_password', 'Текущий пароль', 'password', 'required'],
+          ['new_phone', 'Новый телефон', 'tel', 'placeholder="+79991234567"'],
+        ],
+      },
+    };
+
+    const modal = document.getElementById('modal');
+    const modalForm = document.getElementById('modal-form');
+    let modalType = null;
+
+    function openModal(type) {
+      const cfg = CHANGE_TYPES[type];
+      modalType = type;
+      document.getElementById('modal-title').textContent = cfg.title;
+      modalForm.innerHTML = cfg.fields
+        .map(([name, label, inputType, attrs]) =>
+          `<label for="m-${name}">${label}</label>
+           <input id="m-${name}" name="${name}" type="${inputType}" ${attrs}>`)
+        .join('') +
+        '<button class="btn" type="submit">Сохранить</button>' +
+        '<div class="form-error" id="modal-msg"></div>';
+      modal.hidden = false;
+      modalForm.querySelector('input').focus();
+    }
+
+    function closeModal() {
+      modal.hidden = true;
+      modalType = null;
+    }
+
+    window.openModal = openModal;
+    window.closeModal = closeModal;
+
+    modal.addEventListener('click', event => {
+      if (event.target === modal) closeModal();
+    });
+
+    modalForm.addEventListener('submit', async event => {
+      event.preventDefault();
+      const cfg = CHANGE_TYPES[modalType];
+      const type = modalType;
+      const form = new FormData(modalForm);
+      const body = Object.fromEntries(cfg.fields.map(([name]) => [name, form.get(name)]));
+      if (type === 'phone') body.new_phone = body.new_phone.trim() || null;
+      try {
+        await sendJson('PUT', cfg.url, body);
+        closeModal();
+        setMsg('profile-msg', cfg.success, true);
+        if (type === 'email') document.getElementById('profile-email').textContent = body.new_email;
+        if (type === 'phone') document.getElementById('profile-phone').textContent = body.new_phone ?? 'не указан';
+      } catch (e) {
+        document.getElementById('modal-msg').textContent = e.message;
+      }
+    });
+
+    async function loadProfile() {
+      try {
+        const resp = await apiFetch('/api/users/me');
+        if (!resp.ok) throw new Error();
+        const me = await resp.json();
+        document.getElementById('profile-email').textContent = me.email;
+        document.getElementById('profile-phone').textContent = me.phone ?? 'не указан';
+      } catch { }
+    }
+
+    async function loadRents() {
+      const body = document.getElementById('rents-body');
+      try {
+        const resp = await apiFetch('/api/users/me/roomrents');
+        if (!resp.ok) throw new Error();
+        const rents = await resp.json();
+        if (!rents.length) {
+          body.innerHTML = '<tr><td colspan="8">Броней пока нет.</td></tr>';
+          return;
+        }
+        body.innerHTML = rents.map(r => {
+          const nights = Math.max(1, Math.round((new Date(r.to_date) - new Date(r.from_date)) / DAY));
+          const actions = r.status === 'pending' || r.status === 'confirmed'
+            ? `<button class="btn btn-sm btn-danger" onclick="cancelRent(${r.id})">Отменить</button>`
+            : '—';
+          return `
+            <tr>
+              <td>${r.hotel}</td>
+              <td>${r.room_type}</td>
+              <td>${fmtDate(r.from_date)}</td>
+              <td>${fmtDate(r.to_date)}</td>
+              <td class="num">${nights}</td>
+              <td class="num">${fmt(r.total_price)} ₽</td>
+              <td><span class="badge badge-${r.status}">${statusNames[r.status]}</span></td>
+              <td>${actions}</td>
+            </tr>`;
+        }).join('');
+      } catch {
+        body.innerHTML = '<tr><td colspan="8">Не удалось загрузить брони.</td></tr>';
+      }
+    }
+
+    async function cancelRent(id) {
+      if (!confirm('Отменить бронь?')) return;
+      try {
+        await sendJson('PATCH', `/api/roomrents/${id}/cancel`, {});
+        await loadRents();
+      } catch (e) {
+        alert(e.message);
+      }
+    }
+
+    window.cancelRent = cancelRent;
+
+    document.getElementById('delete-form').addEventListener('submit', async event => {
+      event.preventDefault();
+      if (!confirm('Удалить аккаунт? Это необратимо.')) return;
+      try {
+        await sendJson('DELETE', '/api/users/me', { current_password: new FormData(event.target).get('current_password') });
+        clearToken();
+        location.href = 'index.html';
+      } catch (e) {
+        setMsg('del-msg', e.message, false);
+      }
+    });
+
+    loadProfile();
+    loadRents();
+  </script>
+</body>
+</html>

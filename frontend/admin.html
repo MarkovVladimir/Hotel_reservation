@@ -26,6 +26,8 @@
       <button class="tab" data-tab="room" id="tab-btn-room">Создать номер</button>
       <button class="tab" data-tab="edit" id="tab-btn-edit">Изменить номер</button>
       <button class="tab" data-tab="hoteledit" id="tab-btn-hoteledit">Изменить отель</button>
+      <button class="tab" data-tab="blocks" id="tab-btn-blocks">Блокировки</button>
+      <button class="tab" data-tab="admins" id="tab-btn-admins">Администраторы</button>
     </nav>
 
     <section id="tab-dashboard">
@@ -214,6 +216,71 @@
         <div class="form-ok" id="he-msg"></div>
       </form>
     </section>
+
+    <section id="tab-blocks" hidden>
+      <h1>Блокировки номеров</h1>
+      <form class="form-card" id="block-form">
+        <label for="blk-hotel">Отель</label>
+        <select id="blk-hotel" name="hotel_id" required></select>
+        <label for="blk-type">Номер</label>
+        <select id="blk-type" required></select>
+        <label for="blk-from">Блокировать с</label>
+        <input id="blk-from" name="from_date" type="date" required>
+        <label for="blk-to">Блокировать по</label>
+        <input id="blk-to" name="to_date" type="date" required>
+        <label for="blk-reason">Причина</label>
+        <select id="blk-reason" name="reason" required>
+          <option value="Ремонт">Ремонт</option>
+          <option value="Техобслуживание">Техобслуживание</option>
+          <option value="Другое">Другое</option>
+        </select>
+        <button class="btn" type="submit">Заблокировать</button>
+        <div class="form-ok" id="blk-msg"></div>
+      </form>
+
+      <h2>Существующие блокировки</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>#</th><th>Номер</th><th>С</th><th>По</th><th>Причина</th><th>Действия</th></tr>
+          </thead>
+          <tbody id="blocks-body"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="tab-admins" hidden>
+      <h1>Администраторы</h1>
+      <div class="cards-row">
+        <form class="form-card" id="admin-register-form">
+          <h2>Регистрация нового администратора</h2>
+          <label for="ar-email">Email</label>
+          <input id="ar-email" name="email" type="email" required>
+          <label for="ar-password">Пароль (минимум 8 символов)</label>
+          <input id="ar-password" name="password" type="password" minlength="8" required>
+          <button class="btn" type="submit">Создать администратора</button>
+          <div class="form-ok" id="ar-msg"></div>
+        </form>
+
+        <form class="form-card" id="assign-form">
+          <h2>Назначить администратора на отель</h2>
+          <label for="as-hotel">Отель</label>
+          <select id="as-hotel" name="hotel_id" required></select>
+          <label for="as-email">Email администратора</label>
+          <input id="as-email" name="email" type="email" required>
+          <button class="btn" type="submit">Назначить</button>
+          <div class="form-ok" id="as-msg"></div>
+        </form>
+      </div>
+
+      <form class="form-card danger-card" id="admin-delete-form">
+        <h2>Удаление своего аккаунта</h2>
+        <label for="ad-password">Текущий пароль</label>
+        <input id="ad-password" name="current_password" type="password" required>
+        <button class="btn btn-danger" type="submit">Удалить мой аккаунт</button>
+        <div class="form-ok" id="ad-msg"></div>
+      </form>
+    </section>
   </main>
 
   <footer>Номерной Фонд — курсовой проект</footer>
@@ -226,7 +293,7 @@
     const tabs = document.querySelectorAll('#tabs .tab');
     tabs.forEach(btn => btn.addEventListener('click', () => {
       tabs.forEach(b => b.classList.toggle('active', b === btn));
-      for (const name of ['dashboard', 'hotel', 'room', 'edit', 'hoteledit']) {
+      for (const name of ['dashboard', 'hotel', 'room', 'edit', 'hoteledit', 'blocks', 'admins']) {
         document.getElementById('tab-' + name).hidden = btn.dataset.tab !== name;
       }
     }));
@@ -235,6 +302,8 @@
       document.getElementById('tab-btn-room').hidden = true;
       document.getElementById('tab-btn-edit').hidden = true;
       document.getElementById('tab-btn-hoteledit').hidden = true;
+      document.getElementById('tab-btn-blocks').hidden = true;
+      document.getElementById('tab-btn-admins').hidden = true;
     }
 
     const setMsg = (el, text, ok) => {
@@ -535,6 +604,159 @@
     window.switchHotel = switchHotel;
     window.setStatus = setStatus;
     window.editRoomFromDashboard = editRoomFromDashboard;
+
+    const blkHotel = document.getElementById('blk-hotel');
+
+    async function loadBlockTypes() {
+      const sel = document.getElementById('blk-type');
+      sel.innerHTML = '<option value="">— загрузка… —</option>';
+      try {
+        const resp = await apiFetch(`/api/hotels/${blkHotel.value}/room_types`);
+        if (!resp.ok) throw new Error();
+        const types = await resp.json();
+        sel.innerHTML = types.map(t => `<option value="${t.id}">${t.name}</option>`).join('');
+      } catch {
+        sel.innerHTML = '<option value="">— нет доступа к отелю или ошибка —</option>';
+      }
+    }
+
+    async function loadBlocks() {
+      const body = document.getElementById('blocks-body');
+      if (!blkHotel.value) {
+        body.innerHTML = '<tr><td colspan="6">Отели не найдены.</td></tr>';
+        return;
+      }
+      try {
+        const resp = await apiFetch(`/api/hotels/${blkHotel.value}/room_blocks`);
+        if (!resp.ok) throw new Error();
+        const blocks = await resp.json();
+        if (!blocks.length) {
+          body.innerHTML = '<tr><td colspan="6">Блокировок нет.</td></tr>';
+          return;
+        }
+        body.innerHTML = blocks.map(b => `
+          <tr>
+            <td>${b.id}</td>
+            <td>${b.room_type_name}</td>
+            <td>${fmtDate(b.from_date)}</td>
+            <td>${fmtDate(b.to_date)}</td>
+            <td>${b.reason}</td>
+            <td><button class="btn btn-sm btn-danger" onclick="deleteBlock(${b.id})">Удалить</button></td>
+          </tr>`).join('');
+      } catch {
+        body.innerHTML = '<tr><td colspan="6">Не удалось загрузить блокировки.</td></tr>';
+      }
+    }
+
+    async function deleteBlock(id) {
+      if (!confirm('Удалить блокировку?')) return;
+      try {
+        const resp = await apiFetch(`/api/room_blocks/${id}`, { method: 'DELETE' });
+        const body = await resp.json().catch(() => ({}));
+        if (!resp.ok) throw new Error(typeof body.detail === 'string' ? body.detail : 'Ошибка удаления');
+        await loadBlocks();
+      } catch (e) {
+        alert(e.message);
+      }
+    }
+
+    window.deleteBlock = deleteBlock;
+
+    document.getElementById('block-form').addEventListener('submit', async event => {
+      event.preventDefault();
+      const msg = document.getElementById('blk-msg');
+      const form = new FormData(event.target);
+      try {
+        const resp = await apiFetch(`/api/hotels/${form.get('hotel_id')}/room_blocks`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            room_type_id: Number(document.getElementById('blk-type').value),
+            from_date: form.get('from_date'),
+            to_date: form.get('to_date'),
+            reason: form.get('reason'),
+          }),
+        });
+        const body = await resp.json();
+        if (!resp.ok) throw new Error(typeof body.detail === 'string' ? body.detail : 'Ошибка блокировки');
+        setMsg(msg, 'Блокировка создана', true);
+        await loadBlocks();
+      } catch (e) {
+        setMsg(msg, e.message, false);
+      }
+    });
+
+    document.getElementById('admin-register-form').addEventListener('submit', async event => {
+      event.preventDefault();
+      const msg = document.getElementById('ar-msg');
+      const form = new FormData(event.target);
+      try {
+        const resp = await apiFetch('/api/admin/register', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email: form.get('email'), password: form.get('password') }),
+        });
+        const body = await resp.json();
+        if (!resp.ok) throw new Error(typeof body.detail === 'string' ? body.detail : 'Ошибка регистрации');
+        setMsg(msg, `Администратор ${body.email} создан (id ${body.id})`, true);
+        event.target.reset();
+      } catch (e) {
+        setMsg(msg, e.message, false);
+      }
+    });
+
+    document.getElementById('assign-form').addEventListener('submit', async event => {
+      event.preventDefault();
+      const msg = document.getElementById('as-msg');
+      const form = new FormData(event.target);
+      try {
+        const resp = await apiFetch(`/api/hotels/${form.get('hotel_id')}/admins`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email: form.get('email') }),
+        });
+        const body = await resp.json();
+        if (!resp.ok) throw new Error(typeof body.detail === 'string' ? body.detail : 'Ошибка назначения');
+        setMsg(msg, `Администратор ${body.email} назначен на отель`, true);
+        event.target.reset();
+      } catch (e) {
+        setMsg(msg, e.message, false);
+      }
+    });
+
+    document.getElementById('admin-delete-form').addEventListener('submit', async event => {
+      event.preventDefault();
+      const msg = document.getElementById('ad-msg');
+      if (!confirm('Удалить свой аккаунт? Все ваши отели и их брони будут удалены. Это необратимо.')) return;
+      try {
+        const resp = await apiFetch('/api/admin/me', {
+          method: 'DELETE',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ current_password: new FormData(event.target).get('current_password') }),
+        });
+        const body = await resp.json().catch(() => ({}));
+        if (!resp.ok) throw new Error(typeof body.detail === 'string' ? body.detail : 'Ошибка удаления');
+        clearToken();
+        location.href = 'admin-login.html';
+      } catch (e) {
+        setMsg(msg, e.message, false);
+      }
+    });
+
+    blkHotel.addEventListener('change', () => {
+      loadBlockTypes();
+      loadBlocks();
+    });
+
+    const blkToday = new Date().toISOString().slice(0, 10);
+    document.getElementById('blk-from').min = blkToday;
+    document.getElementById('blk-to').min = blkToday;
+
+    fillSelect('blk-hotel', '/api/hotels').then(() => {
+      loadBlockTypes();
+      loadBlocks();
+    });
+    fillSelect('as-hotel', '/api/hotels');
 
     (async function initDashboard() {
       const hotels = await loadHotels();

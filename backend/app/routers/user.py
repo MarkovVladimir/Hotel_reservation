@@ -121,13 +121,14 @@ async def change_phone(
             status_code=HTTP_403_FORBIDDEN, detail="Password is not correct"
         )
 
-    existing_phone = await db.scalar(
-        select(models.User).where(models.User.phone == user_phone.new_phone)
-    )
-    if existing_phone:
-        raise HTTPException(
-            status_code=HTTP_409_CONFLICT, detail="This phone is already in use"
+    if user_phone.new_phone is not None:
+        existing_phone = await db.scalar(
+            select(models.User).where(models.User.phone == user_phone.new_phone)
         )
+        if existing_phone:
+            raise HTTPException(
+                status_code=HTTP_409_CONFLICT, detail="This phone is already in use"
+            )
 
     current_user.phone = user_phone.new_phone
     await db.commit()
