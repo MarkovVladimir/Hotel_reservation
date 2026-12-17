@@ -1,0 +1,53 @@
+services:
+  db:
+    image: postgres:18
+    container_name: hotel_db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${database_name}
+      POSTGRES_USER: ${user_name}
+      POSTGRES_PASSWORD: ${database_password}
+    volumes:
+      - pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${user_name} -d ${database_name}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    container_name: hotel_backend
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      database_name: ${database_name}
+      user_name: ${user_name}
+      database_password: ${database_password}
+      database_location: db
+      database_port: 5432
+      secret_key_oauth: ${secret_key_oauth}
+      admin_email: ${admin_email}
+      admin_password: ${admin_password}
+    volumes:
+      - ./backend/uploads:/app/backend/uploads
+
+  frontend:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+    container_name: hotel_frontend
+    restart: unless-stopped
+    ports:
+      - "3000:80"
+    depends_on:
+      - backend
+
+volumes:
+  pgdata:

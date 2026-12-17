@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Админ-панель — Номерной Фонд</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="site-header"></div>
+  <script type="module" src="./header.js"></script>
+
+  <div class="admin-bar">
+    <div class="admin-bar-inner">
+      <span>Вы вошли как администратор. Текущий отель:
+        <select id="hotel-switcher" onchange="switchHotel(this.value)"></select>
+      </span>
+      <a href="admin-login.html">Выйти</a>
+    </div>
+  </div>
+
+  <main class="wide">
+    <nav class="tabs" id="tabs">
+      <button class="tab active" data-tab="dashboard">Панель управления</button>
+      <button class="tab" data-tab="hotel" id="tab-btn-hotel">Создать отель</button>
+      <button class="tab" data-tab="room" id="tab-btn-room">Создать номер</button>
+      <button class="tab" data-tab="edit" id="tab-btn-edit">Изменить номер</button>
+      <button class="tab" data-tab="hoteledit" id="tab-btn-hoteledit">Изменить отель</button>
+    </nav>
+
+    <section id="tab-dashboard">
+    <h1>Панель управления</h1>
+    <div id="dash-msg"></div>
+
+    <div class="stats">
+      <div class="stat-card"><div class="stat-value" id="stat-pending">0</div><div class="stat-label">Новых брони</div></div>
+      <div class="stat-card"><div class="stat-value" id="stat-confirmed">0</div><div class="stat-label">Подтверждено</div></div>
+      <div class="stat-card"><div class="stat-value" id="stat-revenue">0 ₽</div><div class="stat-label">Выручка (подтверждённые + завершённые)</div></div>
+      <div class="stat-card"><div class="stat-value" id="stat-rooms">0</div><div class="stat-label">Активных типов номеров</div></div>
+    </div>
+
+    <h2>Сводные данные</h2>
+    <div class="charts">
+      <div class="chart-card">
+        <h3>Занятость отеля сейчас</h3>
+        <div id="occupancy-pie"></div>
+        <div id="pie-legend"></div>
+      </div>
+      <div class="chart-card chart-wide">
+        <h3>Доход за 30 дней</h3>
+        <div id="revenue-chart"></div>
+        <div class="chart-summary" id="revenue-summary"></div>
+      </div>
+      <div class="chart-card" id="avg-occupancy"></div>
+    </div>
+
+    <h2>Аналитика</h2>
+    <div class="charts">
+      <div class="chart-card chart-wide">
+        <h3>Занятость по дням</h3>
+        <div id="calendar"></div>
+        <div class="chart-summary">Чем темнее синий — тем больше номеров занято; серый — нет броней. Обведён сегодняшний день.</div>
+      </div>
+      <div class="chart-card chart-wide">
+        <h3>Прогноз занятости на 14 дней</h3>
+        <div id="forecast"></div>
+        <div class="chart-summary">Процент занятых номеров на каждый будущий день по уже созданным броням.</div>
+      </div>
+    </div>
+    <div class="charts">
+      <div class="chart-card">
+        <h3>Популярность типов номеров</h3>
+        <div id="ranking"></div>
+        <div class="chart-summary">Проданные номера-ночи за последние 30 дней.</div>
+      </div>
+      <div class="chart-card">
+        <h3>Доход по категориям</h3>
+        <div id="cat-pie"></div>
+        <div id="cat-legend"></div>
+        <div class="chart-summary">За последние 30 дней.</div>
+      </div>
+      <div class="chart-card" id="adr-card"></div>
+    </div>
+
+    <h2>Брони</h2>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>#</th><th>Гость</th><th>Номер</th><th>Заезд</th><th>Выезд</th>
+            <th class="num">Ночей</th><th class="num">Сумма</th><th>Статус</th><th>Действия</th>
+          </tr>
+        </thead>
+        <tbody id="rents-body"></tbody>
+      </table>
+    </div>
+
+    <h2>Номера</h2>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>#</th><th>Название</th><th>Категория</th><th class="num">Цена</th>
+            <th class="num">Гостей</th><th class="num">Кол-во</th><th>Статус</th><th>Действия</th>
+          </tr>
+        </thead>
+        <tbody id="types-body"></tbody>
+      </table>
+    </div>
+    </section>
+
+    <section id="tab-hotel" hidden>
+      <h1>Создать отель</h1>
+      <form class="form-card" id="hotel-form">
+        <label for="hotel-name">Название</label>
+        <input id="hotel-name" name="name" required maxlength="128">
+        <label for="hotel-stars">Звёзды</label>
+        <select id="hotel-stars" name="stars">
+          <option value="1">1</option><option value="2">2</option><option value="3" selected>3</option><option value="4">4</option><option value="5">5</option>
+        </select>
+        <label for="hotel-desc">Описание</label>
+        <input id="hotel-desc" name="description" maxlength="2048">
+        <label for="hotel-photo">Фото отеля (JPEG/PNG, до 5 МБ)</label>
+        <input id="hotel-photo" name="photo" type="file" accept="image/jpeg,image/png">
+        <button class="btn" type="submit">Создать отель</button>
+        <div class="form-ok" id="hotel-msg"></div>
+      </form>
+    </section>
+
+    <section id="tab-room" hidden>
+      <h1>Создать номер</h1>
+      <form class="form-card" id="roomtype-form">
+        <label for="rt-hotel">Отель</label>
+        <select id="rt-hotel" name="hotel_id" required></select>
+        <label for="rt-category">Категория</label>
+        <select id="rt-category" name="category_id" required></select>
+        <label for="rt-name">Название</label>
+        <input id="rt-name" name="name" required maxlength="128">
+        <label for="rt-price">Цена, ₽/ночь</label>
+        <input id="rt-price" name="price" type="number" min="0.01" step="0.01" required>
+        <label for="rt-guests">Максимум гостей</label>
+        <input id="rt-guests" name="max_guests" type="number" min="1" value="1" required>
+        <label for="rt-quantity">Количество номеров</label>
+        <input id="rt-quantity" name="quantity" type="number" min="1" value="1" required>
+        <label for="rt-desc">Описание</label>
+        <input id="rt-desc" name="description" maxlength="2048">
+        <label for="rt-active">Статус</label>
+        <select id="rt-active" name="is_active">
+          <option value="true">Активен</option>
+          <option value="false">Выключен</option>
+        </select>
+        <label for="rt-photo">Фото номера (JPEG/PNG, до 5 МБ)</label>
+        <input id="rt-photo" name="photo" type="file" accept="image/jpeg,image/png">
+        <button class="btn" type="submit">Создать номер</button>
+        <div class="form-ok" id="rt-msg"></div>
+      </form>
+    </section>
+
+    <section id="tab-edit" hidden>
+      <h1>Изменить номер</h1>
+      <form class="form-card" id="edit-form">
+        <label for="et-hotel">Отель</label>
+        <select id="et-hotel" required></select>
+        <label for="et-roomtype">Номер</label>
+        <select id="et-roomtype" required></select>
+        <label for="et-category">Категория</label>
+        <select id="et-category" name="category_id" required></select>
+        <div id="et-photo-preview"></div>
+        <label for="et-name">Название</label>
+        <input id="et-name" name="name" required maxlength="128">
+        <label for="et-price">Цена, ₽/ночь</label>
+        <input id="et-price" name="price" type="number" min="0.01" step="0.01" required>
+        <label for="et-guests">Максимум гостей</label>
+        <input id="et-guests" name="max_guests" type="number" min="1" required>
+        <label for="et-quantity">Количество номеров</label>
+        <input id="et-quantity" name="quantity" type="number" min="1" required>
+        <label for="et-desc">Описание</label>
+        <input id="et-desc" name="description" maxlength="2048">
+        <label for="et-active">Статус</label>
+        <select id="et-active" name="is_active">
+          <option value="true">Активен</option>
+          <option value="false">Выключен</option>
+        </select>
+        <label for="et-photo">Новое фото (JPEG/PNG, до 5 МБ) — пустое поле оставит текущее</label>
+        <input id="et-photo" name="photo" type="file" accept="image/jpeg,image/png">
+        <div class="form-actions">
+          <button class="btn" type="submit">Сохранить изменения</button>
+          <button class="btn btn-danger" type="button" id="et-delete">Удалить номер(а)</button>
+        </div>
+        <div class="form-ok" id="et-msg"></div>
+      </form>
+    </section>
+
+    <section id="tab-hoteledit" hidden>
+      <h1>Изменить отель</h1>
+      <form class="form-card" id="hoteledit-form">
+        <label for="he-hotel">Отель</label>
+        <select id="he-hotel" required></select>
+        <div id="he-photo-preview"></div>
+        <label for="he-name">Название</label>
+        <input id="he-name" name="name" required maxlength="128">
+        <label for="he-stars">Звёзды</label>
+        <select id="he-stars" name="stars">
+          <option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option>
+        </select>
+        <label for="he-desc">Описание</label>
+        <input id="he-desc" name="description" maxlength="2048">
+        <label for="he-photo">Новое фото (JPEG/PNG, до 5 МБ) — пустое поле оставит текущее</label>
+        <input id="he-photo" name="photo" type="file" accept="image/jpeg,image/png">
+        <div class="form-actions">
+          <button class="btn" type="submit">Сохранить изменения</button>
+          <button class="btn btn-danger" type="button" id="he-delete">Удалить отель</button>
+        </div>
+        <div class="form-ok" id="he-msg"></div>
+      </form>
+    </section>
+  </main>
+
+  <footer>Номерной Фонд — курсовой проект</footer>
+
+  <script type="module">
+    import { adminRoomTypes, adminRoomrents, loadHotels, selectHotel } from './admin-data.js';
+    import { renderAll } from './admin-charts.js';
+    import { apiFetch, clearToken, isAdmin } from './auth.js';
+
+    const tabs = document.querySelectorAll('#tabs .tab');
+    tabs.forEach(btn => btn.addEventListener('click', () => {
+      tabs.forEach(b => b.classList.toggle('active', b === btn));
+      for (const name of ['dashboard', 'hotel', 'room', 'edit', 'hoteledit']) {
+        document.getElementById('tab-' + name).hidden = btn.dataset.tab !== name;
+      }
+    }));
+    if (!isAdmin()) {
+      document.getElementById('tab-btn-hotel').hidden = true;
+      document.getElementById('tab-btn-room').hidden = true;
+      document.getElementById('tab-btn-edit').hidden = true;
+      document.getElementById('tab-btn-hoteledit').hidden = true;
+    }
+
+    const setMsg = (el, text, ok) => {
+      el.textContent = text;
+      el.className = ok ? 'form-ok' : 'form-error';
+    };
+
+    const fillSelect = async (id, url) => {
+      try {
+        const resp = await apiFetch(url);
+        if (!resp.ok) return;
+        const items = await resp.json();
+        document.getElementById(id).innerHTML =
+          items.map(i => `<option value="${i.id}">${i.name}</option>`).join('');
+      } catch { }
+    };
+
+    fillSelect('rt-hotel', '/api/hotels');
+    fillSelect('rt-category', '/api/categories');
+
+    document.getElementById('hotel-form').addEventListener('submit', async event => {
+      event.preventDefault();
+      const msg = document.getElementById('hotel-msg');
+      const data = new FormData(event.target);
+      if (!data.get('photo')?.name) data.delete('photo');
+      try {
+        const resp = await apiFetch('/api/hotels', { method: 'POST', body: data });
+        const body = await resp.json();
+        if (!resp.ok) throw new Error(typeof body.detail === 'string' ? body.detail : 'Ошибка создания отеля');
+        setMsg(msg, `Отель «${body.name}» создан (id ${body.id})`, true);
+        event.target.reset();
+        fillSelect('rt-hotel', '/api/hotels');
+      } catch (e) {
+        setMsg(msg, e.message, false);
+      }
+    });
+
+    document.getElementById('roomtype-form').addEventListener('submit', async event => {
+      event.preventDefault();
+      const msg = document.getElementById('rt-msg');
+      const data = new FormData(event.target);
+      if (!data.get('photo')?.name) data.delete('photo');
+      const hotelId = data.get('hotel_id');
+      try {
+        const resp = await apiFetch(`/api/hotels/${hotelId}/room_types`, { method: 'POST', body: data });
+        const body = await resp.json();
+        if (!resp.ok) throw new Error(typeof body.detail === 'string' ? body.detail : 'Ошибка создания номера');
+        setMsg(msg, `Номер «${body.name}» создан (id ${body.id})`, true);
+        event.target.reset();
+      } catch (e) {
+        setMsg(msg, e.message, false);
+      }
+    });
+
+    const etHotel = document.getElementById('et-hotel');
+    const etType = document.getElementById('et-roomtype');
+    let editTypes = [];
+
+    Promise.all([
+      fillSelect('et-hotel', '/api/hotels'),
+      fillSelect('et-category', '/api/categories'),
+    ]).then(loadEditTypes);
+
+    async function loadEditTypes() {
+      editTypes = [];
+      etType.innerHTML = '<option value="">— загрузка… —</option>';
+      try {
+        const resp = await apiFetch(`/api/hotels/${etHotel.value}/room_types`);
+        if (!resp.ok) throw new Error();
+        editTypes = await resp.json();
+        etType.innerHTML = editTypes.map(rt => `<option value="${rt.id}">${rt.name}</option>`).join('');
+        fillEditForm();
+      } catch {
+        etType.innerHTML = '<option value="">— нет доступа к отелю или ошибка —</option>';
+      }
+    }
+
+    function fillEditForm() {
+      const rt = editTypes.find(t => t.id === Number(etType.value));
+      if (!rt) return;
+      document.getElementById('et-name').value = rt.name;
+      document.getElementById('et-price').value = rt.price;
+      document.getElementById('et-guests').value = rt.max_guests;
+      document.getElementById('et-quantity').value = rt.quantity;
+      document.getElementById('et-desc').value = rt.description ?? '';
+      document.getElementById('et-category').value = String(rt.category_id);
+      document.getElementById('et-active').value = String(rt.is_active);
+      document.getElementById('et-photo-preview').innerHTML =
+        rt.photo_url ? `<img src="${rt.photo_url}" alt="Текущее фото номера">` : '';
+    }
+
+    etHotel.addEventListener('change', loadEditTypes);
+    etType.addEventListener('change', fillEditForm);
+
+    document.getElementById('edit-form').addEventListener('submit', async event => {
+      event.preventDefault();
+      const msg = document.getElementById('et-msg');
+      const data = new FormData(event.target);
+      if (!data.get('photo')?.name) data.delete('photo');
+      try {
+        const resp = await apiFetch(`/api/room_types/${etType.value}`, { method: 'PATCH', body: data });
+        const body = await resp.json();
+        if (!resp.ok) throw new Error(typeof body.detail === 'string' ? body.detail : 'Ошибка сохранения');
+        setMsg(msg, `Номер «${body.name}» обновлён`, true);
+        const savedId = etType.value;
+        await loadEditTypes();
+        if (editTypes.some(t => t.id === Number(savedId))) {
+          etType.value = savedId;
+          fillEditForm();
+        }
+      } catch (e) {
+        setMsg(msg, e.message, false);
+      }
+    });
+
+    const heHotel = document.getElementById('he-hotel');
+
+    async function loadHotelEdit() {
+      if (!heHotel.value) return;
+      try {
+        const resp = await apiFetch(`/api/hotels/${heHotel.value}`);
+        if (!resp.ok) return;
+        const hotel = await resp.json();
+        document.getElementById('he-name').value = hotel.name;
+        document.getElementById('he-stars').value = String(hotel.stars);
+        document.getElementById('he-desc').value = hotel.description ?? '';
+        document.getElementById('he-photo-preview').innerHTML =
+          hotel.main_photo_url ? `<img src="${hotel.main_photo_url}" alt="Текущее фото отеля">` : '';
+      } catch { }
+    }
+
+    async function refreshHotelSelects() {
+      const keep = heHotel.value;
+      await Promise.all(['rt-hotel', 'he-hotel', 'et-hotel'].map(id => fillSelect(id, '/api/hotels')));
+      if (keep && [...heHotel.options].some(o => o.value === keep)) heHotel.value = keep;
+      await loadEditTypes();
+    }
+
+    fillSelect('he-hotel', '/api/hotels').then(loadHotelEdit);
+    heHotel.addEventListener('change', loadHotelEdit);
+
+    document.getElementById('hoteledit-form').addEventListener('submit', async event => {
+      event.preventDefault();
+      const msg = document.getElementById('he-msg');
+      const data = new FormData(event.target);
+      if (!data.get('photo')?.name) data.delete('photo');
+      try {
+        const resp = await apiFetch(`/api/hotels/${heHotel.value}`, { method: 'PATCH', body: data });
+        const body = await resp.json();
+        if (!resp.ok) throw new Error(typeof body.detail === 'string' ? body.detail : 'Ошибка сохранения');
+        setMsg(msg, `Отель «${body.name}» обновлён`, true);
+        await refreshHotelSelects();
+        await loadHotelEdit();
+      } catch (e) {
+        setMsg(msg, e.message, false);
+      }
+    });
+
+    document.getElementById('he-delete').addEventListener('click', async () => {
+      const msg = document.getElementById('he-msg');
+      if (!heHotel.value) return;
+      const name = heHotel.options[heHotel.selectedIndex]?.textContent ?? '';
+      if (!confirm(`Удалить отель «${name}» со всеми номерами и бронями? Это необратимо.`)) return;
+      try {
+        const resp = await apiFetch(`/api/hotels/${heHotel.value}`, { method: 'DELETE' });
+        const body = await resp.json();
+        if (!resp.ok) throw new Error(typeof body.detail === 'string' ? body.detail : 'Ошибка удаления');
+        setMsg(msg, `Отель «${name}» удалён`, true);
+        await refreshHotelSelects();
+        await loadHotelEdit();
+      } catch (e) {
+        setMsg(msg, e.message, false);
+      }
+    });
+
+    document.getElementById('et-delete').addEventListener('click', async () => {
+      const msg = document.getElementById('et-msg');
+      if (!etType.value) return;
+      const name = editTypes.find(t => t.id === Number(etType.value))?.name ?? '';
+      if (!confirm(`Удалить номер «${name}»? Если на него есть брони — удаление будет отклонено.`)) return;
+      try {
+        const resp = await apiFetch(`/api/room_types/${etType.value}`, { method: 'DELETE' });
+        const body = await resp.json();
+        if (!resp.ok) throw new Error(typeof body.detail === 'string' ? body.detail : 'Ошибка удаления');
+        setMsg(msg, `Номер «${name}» удалён`, true);
+        await loadEditTypes();
+      } catch (e) {
+        setMsg(msg, e.message, false);
+      }
+    });
+
+    document.querySelector('.admin-bar a').addEventListener('click', clearToken);
+
+
+    const fmt = n => n.toLocaleString("ru-RU");
+    const fmtDate = s => new Date(s).toLocaleDateString("ru-RU");
+    const statusNames = { pending: "Ожидает", confirmed: "Подтверждена", cancelled: "Отменена", completed: "Завершена" };
+
+    const switcher = document.getElementById("hotel-switcher");
+    const dashMsg = document.getElementById("dash-msg");
+
+    const setDashMsg = (text, isError) => {
+      dashMsg.textContent = text;
+      dashMsg.className = text ? (isError ? "form-error" : "dash-note") : "";
+    };
+
+    async function applyHotel(id) {
+      setDashMsg("Загрузка данных…");
+      const status = await selectHotel(id);
+      if (status === "noAccess") setDashMsg("Нет доступа к этому отелю", true);
+      else if (status === "error") setDashMsg("Не удалось загрузить данные отеля", true);
+      else setDashMsg("");
+      renderStats();
+      renderRents();
+      renderTypes();
+      renderAll();
+    }
+
+    async function switchHotel(id) {
+      await applyHotel(id);
+    }
+
+    async function editRoomFromDashboard(typeId) {
+      document.querySelector('#tabs .tab[data-tab="edit"]').click();
+      etHotel.value = switcher.value;
+      await loadEditTypes();
+      if (editTypes.some(t => t.id === Number(typeId))) {
+        etType.value = String(typeId);
+        fillEditForm();
+      }
+    }
+
+    function renderStats() {
+      const pending = adminRoomrents.filter(r => r.status === "pending").length;
+      const confirmed = adminRoomrents.filter(r => r.status === "confirmed").length;
+      const revenue = adminRoomrents
+        .filter(r => r.status === "confirmed" || r.status === "completed")
+        .reduce((s, r) => s + r.total, 0);
+      const rooms = adminRoomTypes.filter(t => t.isActive).length;
+      document.getElementById("stat-pending").textContent = pending;
+      document.getElementById("stat-confirmed").textContent = confirmed;
+      document.getElementById("stat-revenue").textContent = fmt(revenue) + " ₽";
+      document.getElementById("stat-rooms").textContent = rooms;
+    }
+
+    function renderRents() {
+      document.getElementById("rents-body").innerHTML = adminRoomrents.map(r => `
+        <tr>
+          <td>${r.id}</td>
+          <td>${r.guest}<br><span class="room-meta">${r.email}</span></td>
+          <td>${r.room}<br><span class="room-meta">${r.category}</span></td>
+          <td>${fmtDate(r.from)}</td>
+          <td>${fmtDate(r.to)}</td>
+          <td class="num">${r.nights}</td>
+          <td class="num">${fmt(r.total)} ₽</td>
+          <td><span class="badge badge-${r.status}">${statusNames[r.status]}</span></td>
+          <td>${r.status === "pending" ? `
+            <button class="btn btn-sm" onclick="setStatus(${r.id}, 'confirmed')">Подтвердить</button>
+            <button class="btn btn-sm btn-danger" onclick="setStatus(${r.id}, 'cancelled')">Отклонить</button>`
+            : r.status === "confirmed" ? `
+            <button class="btn btn-sm btn-outline" onclick="setStatus(${r.id}, 'completed')">Завершить</button>`
+            : "—"}</td>
+        </tr>`).join("");
+    }
+
+    async function setStatus(id, status) {
+      try {
+        const resp = await apiFetch(`/api/roomrents/${id}/status`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ status }),
+        });
+        if (!resp.ok) {
+          const body = await resp.json().catch(() => ({}));
+          alert(typeof body.detail === "string" ? body.detail : "Ошибка обновления статуса");
+          return;
+        }
+        await applyHotel(switcher.value);
+      } catch {
+        alert("Бекенд недоступен");
+      }
+    }
+
+    function renderTypes() {
+      document.getElementById("types-body").innerHTML = adminRoomTypes.map(t => `
+        <tr>
+          <td>${t.id}</td>
+          <td>${t.name}</td>
+          <td>${t.category}</td>
+          <td class="num">${fmt(t.price)} ₽</td>
+          <td class="num">до ${t.maxGuests}</td>
+          <td class="num">${t.quantity}</td>
+          <td><span class="badge ${t.isActive ? "badge-on" : "badge-off"}">${t.isActive ? "Активен" : "Выключен"}</span></td>
+          <td><button class="btn btn-sm btn-outline" onclick="editRoomFromDashboard(${t.id})">Изменить</button></td>
+        </tr>`).join("");
+    }
+
+    window.switchHotel = switchHotel;
+    window.setStatus = setStatus;
+    window.editRoomFromDashboard = editRoomFromDashboard;
+
+    (async function initDashboard() {
+      const hotels = await loadHotels();
+      if (!hotels.length) {
+        setDashMsg("Отели не найдены", true);
+        return;
+      }
+      switcher.innerHTML = hotels.map(h => `<option value="${h.id}">${h.name}</option>`).join("");
+      await applyHotel(hotels[0].id);
+    })();
+  </script>
+</body>
+</html>

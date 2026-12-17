@@ -46,7 +46,6 @@ class Hotel(Base):
     )
     name = Column(String(128), nullable=False)
     description = Column(String(2048), nullable=True)
-    # файл кладётся в uploads/hotels/{hotel_id}/main_photo.jpg|png
     main_photo_url = Column(String, nullable=True)
     stars = Column(Enum(Stars), nullable=False)
 
@@ -85,12 +84,10 @@ class RoomType(Base):
     )
     name = Column(String, nullable=False)
     description = Column(String, nullable=True)
-    # фото: uploads/hotels/{hotel_id}/room/{room_id}
     photo_url = Column(String, nullable=True)
     price = Column(Numeric(10, 2), nullable=False)
     is_active = Column(Boolean, server_default="True", nullable=False)
     max_guests = Column(BigInteger, nullable=False, server_default="1")
-    # сколько одинаковых номеров этого типа есть в отеле
     quantity = Column(BigInteger, nullable=False, server_default="1")
 
 
@@ -151,7 +148,6 @@ class RoomBlock(Base):
     )
     from_date = Column(Date, nullable=False)
     to_date = Column(Date, nullable=False)
-    # ремонт | техобслуживание | другое
     reason = Column(Enum(Room_condition), nullable=False)
     created_by_admin_id = Column(
         BigInteger, ForeignKey("admin.id"), nullable=False

@@ -15,7 +15,6 @@ from app.utils import encode
 
 load_dotenv()
 
-# revision identifiers, used by Alembic.
 revision: str = '32ba6be89107'
 down_revision: Union[str, Sequence[str], None] = 'b8b187615194'
 branch_labels: Union[str, Sequence[str], None] = None

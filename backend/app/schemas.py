@@ -4,6 +4,8 @@ from typing import Annotated, Literal
 from pydantic import BaseModel, ConfigDict, EmailStr, Field
 from pydantic_extra_types.phone_numbers import PhoneNumberValidator
 
+from .models import Room_condition
+
 PhoneNumberE164 = Annotated[
     str,
     PhoneNumberValidator(number_format="E164", default_region="RU"),
@@ -67,4 +69,11 @@ class RoomrentCreate(BaseModel):
 
 
 class RoomrentStatusUpdate(BaseModel):
-    status: Literal["confirmed", "cancelled"]
+    status: Literal["confirmed", "cancelled", "completed"]
+
+
+class RoomBlockCreate(BaseModel):
+    room_type_id: int
+    from_date: date
+    to_date: date
+    reason: Room_condition

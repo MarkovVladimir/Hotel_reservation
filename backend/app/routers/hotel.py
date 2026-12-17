@@ -3,7 +3,7 @@ from pathlib import Path
 from shutil import rmtree
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
-from sqlalchemy import select
+from sqlalchemy import delete, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.status import (
     HTTP_201_CREATED,
@@ -51,7 +51,7 @@ async def create_hotel(
 
     hotel = models.Hotel(name=name, description=description, stars=models.Stars(stars))
     db.add(hotel)
-    await db.flush()  # id нужен для папки загрузки
+    await db.flush()
 
     if photo_data is not None:
         photo_dir = UPLOADS_DIR / "hotels" / str(hotel.id)
@@ -154,7 +154,6 @@ async def update_hotel(
             status_code=HTTP_403_FORBIDDEN, detail="You are not assigned to this hotel"
         )
 
-    # фото валидируем до изменений, чтобы не битое фото не оставляло отель на полпути
     photo_data = None
     photo_ext = None
     if photo is not None:
@@ -221,10 +220,17 @@ async def delete_hotel(
             detail="Only the owner can delete this hotel",
         )
 
+    rt_ids = select(models.RoomType.id).where(models.RoomType.hotel_id == hotel_id)
+    await db.execute(delete(models.Roomrent).where(models.Roomrent.room_type_id.in_(rt_ids)))
+    await db.execute(delete(models.RoomType).where(models.RoomType.hotel_id == hotel_id))
+    await db.execute(
+        update(models.AdminLogs)
+        .where(models.AdminLogs.hotel_id == hotel_id)
+        .values(hotel_id=None)
+    )
     await db.delete(hotel)
     await db.commit()
 
-    # папку с фото убираем после успешного удаления из БД
     photo_dir = UPLOADS_DIR / "hotels" / str(hotel_id)
     if photo_dir.exists():
         rmtree(photo_dir)
@@ -290,6 +296,7 @@ async def get_hotel(
                 "max_guests": room_type.max_guests,
                 "quantity": room_type.quantity,
                 "category": category_name,
+                "photo_url": room_type.photo_url,
             }
             for room_type, category_name in room_type_rows
         ],

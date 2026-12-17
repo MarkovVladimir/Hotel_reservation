@@ -1,7 +1,7 @@
 from shutil import rmtree
 
 from fastapi import APIRouter, Depends, HTTPException
-from sqlalchemy import select
+from sqlalchemy import delete, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.status import (
     HTTP_201_CREATED,
@@ -57,7 +57,6 @@ async def delete_admin_me(
             status_code=HTTP_403_FORBIDDEN, detail="Password is not correct"
         )
 
-    # отели, где админ — owner, удаляются каскадно (номера, блоки, связи — FK cascade)
     owned_hotels = (
         await db.scalars(
             select(models.Hotel)
@@ -70,6 +69,14 @@ async def delete_admin_me(
     ).all()
 
     for hotel in owned_hotels:
+        rt_ids = select(models.RoomType.id).where(models.RoomType.hotel_id == hotel.id)
+        await db.execute(delete(models.Roomrent).where(models.Roomrent.room_type_id.in_(rt_ids)))
+        await db.execute(delete(models.RoomType).where(models.RoomType.hotel_id == hotel.id))
+        await db.execute(
+            update(models.AdminLogs)
+            .where(models.AdminLogs.hotel_id == hotel.id)
+            .values(hotel_id=None)
+        )
         await db.delete(hotel)
 
     await db.delete(current_admin)

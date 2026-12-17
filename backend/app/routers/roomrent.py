@@ -15,7 +15,6 @@ from .. import database, models, oauth2, schemas
 
 router = APIRouter(tags=["Roomrent"])
 
-# брони в этих статусах занимают номер
 ACTIVE_STATUSES = ("pending", "confirmed")
 
 
@@ -39,6 +38,7 @@ def _roomrent_dict(
     room_type_name: str | None = None,
     hotel_name: str | None = None,
     user_email: str | None = None,
+    user_name: str | None = None,
 ):
     data = {
         "id": roomrent.id,
@@ -56,6 +56,8 @@ def _roomrent_dict(
         data["hotel"] = hotel_name
     if user_email is not None:
         data["user_email"] = user_email
+    if user_name is not None:
+        data["user_name"] = user_name
     return data
 
 
@@ -84,7 +86,6 @@ async def create_roomrent(
             status_code=HTTP_400_BAD_REQUEST, detail="from_date must be today or later"
         )
 
-    # если тип номера заблокирован на эти даты — брони нет
     block = await db.scalar(
         select(models.RoomBlock).where(
             models.RoomBlock.room_type_id == room_type.id,
@@ -98,7 +99,6 @@ async def create_roomrent(
             detail="This room type is blocked for these dates",
         )
 
-    # сколько номеров уже занято на пересекающиеся даты
     booked = await db.scalar(
         select(func.count())
         .select_from(models.Roomrent)
@@ -194,7 +194,7 @@ async def get_hotel_roomrents(
 
     rows = (
         await db.execute(
-            select(models.Roomrent, models.RoomType.name, models.User.email)
+            select(models.Roomrent, models.RoomType.name, models.User.email, models.User.name)
             .join(
                 models.RoomType,
                 models.RoomType.id == models.Roomrent.room_type_id,
@@ -206,8 +206,8 @@ async def get_hotel_roomrents(
     ).all()
 
     return [
-        _roomrent_dict(roomrent, room_type_name, user_email=email)
-        for roomrent, room_type_name, email in rows
+        _roomrent_dict(roomrent, room_type_name, user_email=email, user_name=name)
+        for roomrent, room_type_name, email, name in rows
     ]
 
 

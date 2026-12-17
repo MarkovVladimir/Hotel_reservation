@@ -108,7 +108,7 @@ async def create_room_type(
         is_active=is_active,
     )
     db.add(room_type)
-    await db.flush()  # id нужен для пути к фото
+    await db.flush()
 
     if photo_data is not None:
         photo_dir = UPLOADS_DIR / "hotels" / str(hotel_id) / "room"
@@ -193,7 +193,6 @@ async def update_room_type(
                 status_code=HTTP_404_NOT_FOUND, detail="Category not found"
             )
 
-    # фото валидируем до изменений, чтобы не оставить запись на полпути
     photo_data = None
     photo_ext = None
     if photo is not None:
@@ -259,7 +258,6 @@ async def delete_room_type(
     await db.delete(room_type)
     await db.commit()
 
-    # файл фото убираем после успешного удаления из БД
     if photo_url:
         photo_path = UPLOADS_DIR / photo_url.removeprefix("/uploads/")
         if photo_path.exists():

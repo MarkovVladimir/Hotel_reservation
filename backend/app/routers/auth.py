@@ -27,9 +27,6 @@ async def login_user(
         raise HTTPException(
             status_code=HTTP_403_FORBIDDEN, detail="Email or Password is wrong"
         )
-    # create token
-    # return token
-
     access_token = oauth2.create_access_token(
         data={"id": user.id, "role": "user"}
     )
@@ -54,9 +51,6 @@ async def login_admin(
         raise HTTPException(
             status_code=HTTP_403_FORBIDDEN, detail="Email or Password is wrong"
         )
-    # create token
-    # return token
-
     access_token = oauth2.create_access_token(
         data={"id": admin.id, "role": "admin"}
     )
