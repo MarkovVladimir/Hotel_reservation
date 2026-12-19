@@ -1,3 +1,5 @@
+Заполнить .env файл на примере .evn.example
+
 Скачать docker
 
 Запустить docker
